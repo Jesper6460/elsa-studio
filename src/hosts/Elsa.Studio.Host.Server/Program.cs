@@ -12,6 +12,8 @@ using Elsa.Studio.Host.Server;
 using Elsa.Studio.Localization.BlazorServer.Extensions;
 using Elsa.Studio.Localization.Models;
 using Elsa.Studio.Localization.Options;
+using Elsa.Studio.Localization.Time;
+using Elsa.Studio.Localization.Time.Providers;
 using Elsa.Studio.Login.BlazorServer.Extensions;
 using Elsa.Studio.Login.Extensions;
 using Elsa.Studio.Login.HttpMessageHandlers;
@@ -41,45 +43,45 @@ builder.Services.AddServerSideBlazor(options =>
     options.RootComponents.MaxJSRootComponents = 1000;
 });
 
-// Choose authentication provider.
-// Supported values: "OpenIdConnect" or "ElsaIdentity" (default).
-var authProvider = configuration["Authentication:Provider"];
-if (string.IsNullOrWhiteSpace(authProvider))
-    authProvider = "ElsaIdentity";
+//// Choose authentication provider.
+//// Supported values: "OpenIdConnect" or "ElsaIdentity" (default).
+//var authProvider = configuration["Authentication:Provider"];
+//if (string.IsNullOrWhiteSpace(authProvider))
+//    authProvider = "ElsaIdentity";
 
-Type authenticationHandler;
+//Type authenticationHandler;
 
-if (authProvider.Equals("ElsaIdentity", StringComparison.OrdinalIgnoreCase))
-{
-    // Elsa Identity (username/password against Elsa backend) + login UI at /login.
-    builder.Services.AddElsaIdentity();
-    builder.Services.AddElsaIdentityUI();
-    authenticationHandler = typeof(ElsaIdentityAuthenticatingApiHttpMessageHandler);
-}
-else if (authProvider.Equals("OpenIdConnect", StringComparison.OrdinalIgnoreCase))
-{
-    // OpenID Connect.
-    builder.Services.AddOpenIdConnectAuth(options =>
-    {
-        configuration.GetSection("Authentication:OpenIdConnect").Bind(options);
+//if (authProvider.Equals("ElsaIdentity", StringComparison.OrdinalIgnoreCase))
+//{
+//    // Elsa Identity (username/password against Elsa backend) + login UI at /login.
+//    builder.Services.AddElsaIdentity();
+//    builder.Services.AddElsaIdentityUI();
+//    authenticationHandler = typeof(ElsaIdentityAuthenticatingApiHttpMessageHandler);
+//}
+//else if (authProvider.Equals("OpenIdConnect", StringComparison.OrdinalIgnoreCase))
+//{
+//    // OpenID Connect.
+//    builder.Services.AddOpenIdConnectAuth(options =>
+//    {
+//        configuration.GetSection("Authentication:OpenIdConnect").Bind(options);
 
-        // If you see a 401 from the OIDC handler while calling the "userinfo" endpoint,
-        // either disable UserInfo retrieval (recommended for most setups), or configure your IdP/app registration
-        // to allow calling userinfo with the issued access token.
-        // options.GetClaimsFromUserInfoEndpoint = false;
-    });
-    authenticationHandler = typeof(OidcAuthenticatingApiHttpMessageHandler);
-}
-else if (authProvider.Equals("ElsaLogin", StringComparison.OrdinalIgnoreCase))
-{
-    // Legacy Elsa Login (username/password against Elsa backend) + login UI at /login.
-    builder.Services.AddLoginModule().UseElsaIdentity();
-    authenticationHandler = typeof(AuthenticatingApiHttpMessageHandler);
-}
-else
-{
-    throw new InvalidOperationException($"Unsupported Authentication:Provider value '{authProvider}'. Supported values are 'OpenIdConnect' and 'ElsaIdentity'.");
-}
+//        // If you see a 401 from the OIDC handler while calling the "userinfo" endpoint,
+//        // either disable UserInfo retrieval (recommended for most setups), or configure your IdP/app registration
+//        // to allow calling userinfo with the issued access token.
+//        // options.GetClaimsFromUserInfoEndpoint = false;
+//    });
+//    authenticationHandler = typeof(OidcAuthenticatingApiHttpMessageHandler);
+//}
+//else if (authProvider.Equals("ElsaLogin", StringComparison.OrdinalIgnoreCase))
+//{
+//    // Legacy Elsa Login (username/password against Elsa backend) + login UI at /login.
+//    builder.Services.AddLoginModule().UseElsaIdentity();
+//    authenticationHandler = typeof(AuthenticatingApiHttpMessageHandler);
+//}
+//else
+//{
+//    throw new InvalidOperationException($"Unsupported Authentication:Provider value '{authProvider}'. Supported values are 'OpenIdConnect' and 'ElsaIdentity'.");
+//}
 
 // Register shell services and modules.
 var backendApiConfig = new BackendApiConfig
@@ -87,7 +89,7 @@ var backendApiConfig = new BackendApiConfig
     ConfigureBackendOptions = options => configuration.GetSection("Backend").Bind(options),
     ConfigureHttpClientBuilder = options =>
     {
-        options.AuthenticationHandler = authenticationHandler;
+        options.AuthenticationHandler = typeof(AuthenticatingApiHttpMessageHandler);
         options.ConfigureHttpClient = (_, client) =>
         {
             // Set a long time out to simplify debugging both Elsa Studio and the Elsa Server backend.
@@ -101,8 +103,9 @@ var localizationConfig = new LocalizationConfig
     ConfigureLocalizationOptions = options =>
     {
         configuration.GetSection(LocalizationOptions.LocalizationSection).Bind(options);
-        options.SupportedCultures = new[] { options.DefaultCulture }
-            .Concat(options.SupportedCultures.Where(culture => culture != options.DefaultCulture) ?? []).ToArray();
+        options.SupportedCultures = new[] { options?.DefaultCulture ?? new LocalizationOptions().DefaultCulture }
+            .Concat(options?.SupportedCultures.Where(culture => culture != options?.DefaultCulture) ?? [])
+            .ToArray();
     }
 };
 
@@ -110,6 +113,10 @@ builder.Services.AddScoped<IBrandingProvider, StudioBrandingProvider>();
 builder.Services.AddCore().Replace(new(typeof(IBrandingProvider), typeof(StudioBrandingProvider), ServiceLifetime.Scoped));
 builder.Services.AddShell(options => configuration.GetSection("Shell").Bind(options));
 builder.Services.AddRemoteBackend(backendApiConfig);
+builder.Services.AddLoginModule();
+builder.Services.UseElsaIdentity();
+
+builder.Services.AddControllers();
 
 builder.Services.AddDashboardModule();
 builder.Services.AddWorkflowsModule();
@@ -117,6 +124,7 @@ builder.Services.AddLocalizationModule(localizationConfig);
 builder.Services.AddTranslations();
 
 // Replace some services with other implementations.
+builder.Services.AddScoped<ITimeZoneProvider, LocalTimeZoneProvider>();
 builder.Services.AddScoped<IActivityPickerComponentProvider, TreeviewActivityPickerComponentProvider>();
 
 // Uncomment for the Accordion Activity Picker
@@ -146,8 +154,7 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseResponseCompression();
-
+    //app.UseResponseCompression();
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -156,9 +163,13 @@ app.UseElsaLocalization();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+
+// VIGTIGT: Studio login bruger auth.
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapRazorPages(); // VIGTIGT: så /_Host virker korrekt
+
 app.MapBlazorHub();
 app.MapFallbackToPage("/_Host");
 app.Run();

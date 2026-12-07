@@ -10,9 +10,11 @@ internal class ElsaIdentityAuthorizationService(NavigationManager navigationMana
     public Task RedirectToAuthorizationServer()
     {
         var returnUrl = navigationManager.ToBaseRelativePath(navigationManager.Uri);
-        var loginUrl = string.IsNullOrWhiteSpace(returnUrl) ? "/login" : $"/login?returnUrl={returnUrl}";
-        navigationManager.NavigateTo(loginUrl, true);
+        var loginUrl = string.IsNullOrWhiteSpace(returnUrl)
+            ? "login"
+            : $"login?returnUrl={Uri.EscapeDataString(returnUrl)}";
 
+        navigationManager.NavigateTo(loginUrl, forceLoad: true);
         return Task.CompletedTask;
     }
 

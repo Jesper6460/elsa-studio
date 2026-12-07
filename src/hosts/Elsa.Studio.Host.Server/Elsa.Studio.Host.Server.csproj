@@ -1,6 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
+        <DisableBuildCompression>true</DisableBuildCompression>
+        <CompressDiscoveredAssetsDuringBuild>false</CompressDiscoveredAssetsDuringBuild>
+        <EnableDefaultCompressedItems>false</EnableDefaultCompressedItems>
+    </PropertyGroup>
+
+    <PropertyGroup>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     </PropertyGroup>
 
@@ -10,7 +16,11 @@
         </Content>
     </ItemGroup>
 
-	<ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\framework\Elsa.Studio.DomInterop\Elsa.Studio.DomInterop.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\bundles\Elsa.Studio\Elsa.Studio.csproj" />
         <ProjectReference Include="..\..\framework\Elsa.Studio.Core.BlazorServer\Elsa.Studio.Core.BlazorServer.csproj" />
         <ProjectReference Include="..\..\framework\Elsa.Studio.Translations\Elsa.Studio.Translations.csproj" />
@@ -24,6 +34,7 @@
         <ProjectReference Include="..\..\modules\Elsa.Studio.Labels\Elsa.Studio.Labels.csproj" />
         <ProjectReference Include="..\..\modules\Elsa.Studio.Localization.BlazorServer\Elsa.Studio.Localization.BlazorServer.csproj" />
         <ProjectReference Include="..\..\modules\Elsa.Studio.Workflows\Elsa.Studio.Workflows.csproj" />
+        <ProjectReference Include="..\..\modules\Elsa.Studio.Workflows.Designer\Elsa.Studio.Workflows.Designer.csproj" />
     </ItemGroup>
 
 </Project>

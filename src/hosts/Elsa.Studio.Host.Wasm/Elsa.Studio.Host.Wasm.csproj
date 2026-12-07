@@ -11,6 +11,10 @@
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" />
     </ItemGroup>
 
+    <PropertyGroup>
+        <!--<StaticWebAssetBasePath>Elsa.Studio.Workflows.Designer</StaticWebAssetBasePath>-->
+    </PropertyGroup>
+
     <ItemGroup>
         <Content Update="wwwroot\appsettings.json">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
